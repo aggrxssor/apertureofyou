@@ -10,6 +10,7 @@ export const serverRoutes: ServerRoute[] = [
         { country: 'austria' },
         { country: 'croatia' },
         { country: 'czechia' },
+        { country: 'greece' },
         { country: 'hungary' },
         { country: 'morocco' },
         { country: 'slovakia' },

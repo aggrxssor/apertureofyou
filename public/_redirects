@@ -1,8 +1,14 @@
 /       /en/   301
+/en     /en/   301
+/hu     /hu/   301
 /en/gallery/Austria  /en/gallery/austria  301
 /en/gallery/Croatia  /en/gallery/croatia  301
 /hu/gallery/Austria  /hu/gallery/austria  301
 /hu/gallery/Croatia  /hu/gallery/croatia  301
+/gallery/Austria     /en/gallery/austria  301
+/gallery/Croatia     /en/gallery/croatia  301
+/en/gallery/morocco/ /en/gallery/morocco 301
+/hu/services/        /hu/services        301
 /gallery        /en/gallery        301
 /gallery/*      /en/gallery/:splat 301
 /portfolio      /en/portfolio      301

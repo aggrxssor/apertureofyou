@@ -32,8 +32,11 @@ export class Navbar implements OnInit {
     switchLanguage(lang: string) {
         if (typeof window !== 'undefined') {
             sessionStorage.setItem('scrollPos', window.scrollY.toString());
-            const currentPath = window.location.pathname.replace(/^\/(en|hu)/, '');
-            window.location.href = `/${lang}${currentPath}`;
+            const currentPath = window.location.pathname
+                .replace(/^\/(en|hu)(?=\/|$)/i, '')
+                .toLowerCase()
+                .replace(/\/+$/, '');
+            window.location.href = `/${lang}${currentPath || '/'}`;
         }
     }
 

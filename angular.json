@@ -17,9 +17,15 @@
         }
       },
       "i18n": {
-        "sourceLocale": "en",
+        "sourceLocale": {
+          "code": "en",
+          "subPath": "en"
+        },
         "locales": {
-          "hu": "src/locale/messages.hu.xlf"
+          "hu": {
+            "translation": "src/locale/messages.hu.xlf",
+            "subPath": "hu"
+          }
         }
       },
       "root": "",
@@ -30,15 +36,19 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "server": "src/main.server.ts",
+            "ssr": {
+              "entry": "src/server.ts"
+            },
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {
                 "glob": "**/*",
                 "input": "public"
               },
-              "src/assets",
-              "src/sitemap.xml"
+              "src/assets"
             ],
+            "localize": true,
             "styles": [
               "src/styles.css",
               "node_modules/bootstrap/dist/css/bootstrap.css"
@@ -73,8 +83,7 @@
               "sourceMap": true
             },
             "hu": {
-              "localize": ["hu"],
-              "baseHref": "/hu/"
+              "localize": ["hu"]
             }
           },
           "defaultConfiguration": "production"

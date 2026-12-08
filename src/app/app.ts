@@ -1,4 +1,5 @@
 import { Component, signal, HostListener, AfterViewInit } from '@angular/core';
+import { SeoService } from './services/seo.service';
 
 @Component({
   selector: 'app-root',
@@ -10,6 +11,10 @@ export class App implements AfterViewInit {
   protected readonly title = signal('apertureofyou');
 
   showScrollTop = false;
+
+  constructor(seoService: SeoService) {
+    seoService.initialize();
+  }
 
   ngAfterViewInit() {
     if (typeof window !== 'undefined') {
