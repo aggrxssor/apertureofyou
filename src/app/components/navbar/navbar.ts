@@ -57,6 +57,10 @@ export class Navbar implements OnInit {
 
     @HostListener('window:scroll', [])
     onWindowScroll() {
+        if (this.isImageModalOpen()) {
+            return;
+        }
+
         const currentScrollTop = Math.max(0, window.pageYOffset || document.documentElement.scrollTop);
         this.isAtTop = currentScrollTop <= 0;
         const isScrollingDown = currentScrollTop > this.lastScrollTop;

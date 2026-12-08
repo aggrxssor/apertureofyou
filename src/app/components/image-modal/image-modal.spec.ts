@@ -2,6 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ImageModal } from './image-modal';
 
+function imageDataUrl(width: number, height: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 describe('ImageModal', () => {
   let component: ImageModal;
   let fixture: ComponentFixture<ImageModal>;
@@ -82,5 +87,163 @@ describe('ImageModal', () => {
 
     const imageStack: HTMLDivElement = fixture.nativeElement.querySelector('.image-modal-image');
     expect(imageStack.classList.contains('loaded')).toBeFalse();
+  });
+
+  it('should update the image area ratio when the thumbnail loads', () => {
+    fixture.componentRef.setInput('aspectRatio', 1.5);
+    fixture.componentRef.setInput('image', {
+      id: 'panorama',
+      title: '',
+      alt: 'Panorama',
+      thumbnailUrl: 'panorama-thumbnail.jpg',
+      midSizedUrl: 'panorama-full.jpg',
+      orientation: 'landscape',
+    });
+    fixture.detectChanges();
+
+    const placeholder: HTMLImageElement = fixture.nativeElement.querySelector('.image-modal-placeholder');
+    Object.defineProperty(placeholder, 'naturalWidth', { configurable: true, value: 2400 });
+    Object.defineProperty(placeholder, 'naturalHeight', { configurable: true, value: 1000 });
+    placeholder.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    const imageDisplaySize = component.imageDisplaySize;
+    expect(imageDisplaySize).not.toBeNull();
+    if (imageDisplaySize) {
+      expect(imageDisplaySize.width / imageDisplaySize.height).toBeCloseTo(2.4);
+    }
+  });
+
+  it('should preload the next thumbnail and emit its aspect ratio', (done: DoneFn) => {
+    const first = {
+      id: 'first',
+      title: '',
+      alt: 'First image',
+      thumbnailUrl: imageDataUrl(1500, 1000),
+      midSizedUrl: imageDataUrl(1500, 1000),
+      orientation: 'landscape' as const,
+    };
+    const second = {
+      id: 'second',
+      title: '',
+      alt: 'Second image',
+      thumbnailUrl: imageDataUrl(2400, 1000),
+      midSizedUrl: imageDataUrl(1500, 1000),
+      orientation: 'landscape' as const,
+    };
+
+    component.imageChange.subscribe(selection => {
+      expect(selection.image).toBe(second);
+      expect(selection.aspectRatio).toBeCloseTo(2.4);
+      expect(component.swipeDirection).toBe(1);
+      done();
+    });
+    fixture.componentRef.setInput('images', [first, second]);
+    fixture.componentRef.setInput('image', first);
+    fixture.detectChanges();
+
+    component.navigateImage(1);
+  });
+
+  it('should wrap from the last image to the first image', (done: DoneFn) => {
+    const first = {
+      id: 'first',
+      title: '',
+      alt: 'First image',
+      thumbnailUrl: imageDataUrl(1500, 1000),
+      midSizedUrl: imageDataUrl(1500, 1000),
+      orientation: 'landscape' as const,
+    };
+    const second = {
+      id: 'second',
+      title: '',
+      alt: 'Second image',
+      thumbnailUrl: imageDataUrl(1000, 1500),
+      midSizedUrl: imageDataUrl(1000, 1500),
+      orientation: 'portrait' as const,
+    };
+
+    component.imageChange.subscribe(selection => {
+      expect(selection.image).toBe(first);
+      expect(selection.aspectRatio).toBeCloseTo(1.5);
+      expect(component.swipeDirection).toBe(1);
+      done();
+    });
+    fixture.componentRef.setInput('images', [first, second]);
+    fixture.componentRef.setInput('image', second);
+    fixture.detectChanges();
+
+    component.navigateImage(1);
+  });
+
+  it('should navigate correctly when images have duplicate IDs', (done: DoneFn) => {
+    const first = {
+      id: 'duplicate',
+      title: '',
+      alt: 'First image',
+      thumbnailUrl: imageDataUrl(1500, 1000),
+      midSizedUrl: imageDataUrl(1500, 1000),
+      orientation: 'landscape' as const,
+    };
+    const second = {
+      id: 'duplicate',
+      title: '',
+      alt: 'Second image',
+      thumbnailUrl: imageDataUrl(1000, 1500),
+      midSizedUrl: imageDataUrl(1000, 1500),
+      orientation: 'portrait' as const,
+    };
+    const third = {
+      id: 'third',
+      title: '',
+      alt: 'Third image',
+      thumbnailUrl: imageDataUrl(1200, 1000),
+      midSizedUrl: imageDataUrl(1200, 1000),
+      orientation: 'landscape' as const,
+    };
+
+    component.imageChange.subscribe(selection => {
+      expect(selection.image).toBe(third);
+      done();
+    });
+    fixture.componentRef.setInput('images', [first, second, third]);
+    fixture.componentRef.setInput('image', second);
+    fixture.detectChanges();
+
+    component.navigateImage(1);
+  });
+
+  it('should only disable navigation buttons while an image is preloading', () => {
+    const first = {
+      id: 'first',
+      title: '',
+      alt: 'First image',
+      thumbnailUrl: imageDataUrl(1500, 1000),
+      midSizedUrl: imageDataUrl(1500, 1000),
+      orientation: 'landscape' as const,
+    };
+    const second = {
+      id: 'second',
+      title: '',
+      alt: 'Second image',
+      thumbnailUrl: imageDataUrl(1000, 1500),
+      midSizedUrl: imageDataUrl(1000, 1500),
+      orientation: 'portrait' as const,
+    };
+    fixture.componentRef.setInput('images', [first, second]);
+    fixture.componentRef.setInput('image', first);
+    fixture.detectChanges();
+
+    const nextButton: HTMLButtonElement = fixture.nativeElement.querySelector('.image-modal-next');
+    expect(component.isOpening).toBeTrue();
+    expect(nextButton.disabled).toBeFalse();
+
+    component.swipeDirection = 1;
+    fixture.detectChanges();
+    expect(nextButton.disabled).toBeFalse();
+
+    component.isNavigating = true;
+    fixture.detectChanges();
+    expect(nextButton.disabled).toBeTrue();
   });
 });

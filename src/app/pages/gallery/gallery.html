@@ -59,6 +59,8 @@
 
 <app-image-modal
     [image]="selectedImage"
+    [images]="filteredImages"
     [aspectRatio]="selectedImageAspectRatio"
+    (imageChange)="selectModalImage($event)"
     (closeModal)="closeImage()"
 ></app-image-modal>

@@ -1,1 +1,42 @@
 /* You can add global styles to this file, and also import other style files */
+
+.carousel-control-prev.carousel-navigation-control,
+.carousel-control-next.carousel-navigation-control {
+    width: 60px;
+    height: 60px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0 20px;
+
+    background: rgba(26, 26, 26, 0.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.155);
+    border-radius: 2px;
+
+    opacity: 0.7;
+    transition: opacity 0.3s ease, background 0.3s ease;
+}
+
+.carousel-control-prev.carousel-navigation-control::after,
+.carousel-control-next.carousel-navigation-control::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+
+    background-image: url("assets/noise.svg");
+    background-size: 50px 50px;
+    opacity: 0.5;
+
+    border-radius: 2px;
+    pointer-events: none;
+}
+
+.carousel-control-prev.carousel-navigation-control:hover,
+.carousel-control-next.carousel-navigation-control:hover {
+    opacity: 1;
+    background: rgba(26, 26, 26, 0.55);
+}

@@ -11,7 +11,14 @@
     (touchend)="$event.stopPropagation()"
     (touchcancel)="$event.stopPropagation()"
 >
-    <div class="image-modal-frame" (click)="$event.stopPropagation()">
+    <div
+        class="image-modal-frame"
+        [class.opening]="isOpening"
+        [class.swipe-next]="swipeDirection > 0"
+        [class.swipe-previous]="swipeDirection < 0"
+        (animationend)="onFrameAnimationEnd($event)"
+        (click)="$event.stopPropagation()"
+    >
         <button class="image-modal-close" type="button" aria-label="Close image" (click)="close()">
             <span class="close-icon">&times;</span>
         </button>
@@ -21,19 +28,21 @@
             [class.loaded]="isImageLoaded"
             [style.width.px]="imageDisplaySize?.width ?? null"
             [style.height.px]="imageDisplaySize?.height ?? null"
+            [attr.aria-busy]="isNavigating"
         >
             <img
                 class="image-modal-img image-modal-placeholder"
                 [src]="image.thumbnailUrl"
                 alt=""
                 aria-hidden="true"
+                (load)="onPlaceholderLoad($event)"
             />
             <img
                 class="image-modal-img image-modal-full"
                 [src]="image.midSizedUrl"
                 fetchpriority="high"
                 [alt]="image.alt"
-                (load)="onImageLoad()"
+                (load)="onImageLoad($event)"
             />
         </div>
 
@@ -43,4 +52,30 @@
             {{ image.resolution }} <span *ngIf="image.resolution">&nbsp;&bull;&nbsp; {{ image.size }}</span>
         </div>
     </div>
+
+    <button
+        *ngIf="images.length > 1"
+        class="carousel-control-prev carousel-navigation-control image-modal-nav"
+        type="button"
+        aria-label="Previous image"
+        [disabled]="isNavigating"
+        (click)="$event.stopPropagation(); navigateImage(-1)"
+    >
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+    </button>
+
+    <button
+        *ngIf="images.length > 1"
+        class="carousel-control-next carousel-navigation-control image-modal-nav"
+        type="button"
+        aria-label="Next image"
+        [disabled]="isNavigating"
+        (click)="$event.stopPropagation(); navigateImage(1)"
+    >
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+    </button>
+
+    <p *ngIf="navigationError" class="image-modal-error" role="alert" i18n="@@imageNavigationError">
+        Unable to load this image. Please try again.
+    </p>
 </div>

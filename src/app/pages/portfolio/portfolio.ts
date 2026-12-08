@@ -35,6 +35,11 @@ export class Portfolio {
     this.selectedImageAspectRatio = null;
   }
 
+  selectModalImage(selection: { image: SiteImage; aspectRatio: number }): void {
+    this.selectedImage = selection.image;
+    this.selectedImageAspectRatio = selection.aspectRatio;
+  }
+
   private getFallbackAspectRatio(image: SiteImage): number {
     switch (image.orientation) {
       case 'portrait': return 2 / 3;
