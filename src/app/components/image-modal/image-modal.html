@@ -29,6 +29,10 @@
             [style.width.px]="imageDisplaySize?.width ?? null"
             [style.height.px]="imageDisplaySize?.height ?? null"
             [attr.aria-busy]="isNavigating"
+            (touchstart)="onImageTouchStart($event)"
+            (touchmove)="onImageTouchMove($event)"
+            (touchend)="onImageTouchEnd($event)"
+            (touchcancel)="onImageTouchCancel()"
         >
             <img
                 class="image-modal-img image-modal-placeholder"
@@ -56,10 +60,11 @@
     <button
         *ngIf="images.length > 1"
         class="carousel-control-prev carousel-navigation-control image-modal-nav"
+        [class.active]="isNavigationControlsActive"
         type="button"
         aria-label="Previous image"
         [disabled]="isNavigating"
-        (click)="$event.stopPropagation(); navigateImage(-1)"
+        (click)="$event.stopPropagation(); showNavigationControls(); navigateImage(-1)"
     >
         <span class="carousel-control-prev-icon" aria-hidden="true"></span>
     </button>
@@ -67,10 +72,11 @@
     <button
         *ngIf="images.length > 1"
         class="carousel-control-next carousel-navigation-control image-modal-nav"
+        [class.active]="isNavigationControlsActive"
         type="button"
         aria-label="Next image"
         [disabled]="isNavigating"
-        (click)="$event.stopPropagation(); navigateImage(1)"
+        (click)="$event.stopPropagation(); showNavigationControls(); navigateImage(1)"
     >
         <span class="carousel-control-next-icon" aria-hidden="true"></span>
     </button>

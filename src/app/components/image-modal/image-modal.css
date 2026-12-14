@@ -134,6 +134,20 @@
     cursor: wait;
 }
 
+.image-modal-nav {
+    opacity: 0.5;
+    transition: opacity 0.3s ease;
+}
+
+.image-modal-nav.active,
+.image-modal-nav.active:hover {
+    opacity: 1;
+}
+
+.image-modal-nav.carousel-navigation-control:not(.active):hover {
+    opacity: 0.5;
+}
+
 .image-modal-error {
     position: fixed;
     bottom: 1.5rem;
@@ -258,6 +272,12 @@
 
     .image-modal-frame {
         padding: 0.5rem;
+    }
+
+    .image-modal-nav.carousel-control-prev,
+    .image-modal-nav.carousel-control-next {
+        width: 30px;
+        height: 30px;
     }
 }
 

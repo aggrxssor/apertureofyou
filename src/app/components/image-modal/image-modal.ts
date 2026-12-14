@@ -32,6 +32,9 @@ export class ImageModal implements OnChanges, OnDestroy {
   private bodyOverflow = '';
   private documentOverflow = '';
   private isScrollLocked = false;
+  private controlsActivityTimer: ReturnType<typeof setTimeout> | null = null;
+  isNavigationControlsActive = false;
+  private imageTouchStart: { identifier: number; x: number; y: number } | null = null;
 
   constructor(private readonly changeDetector: ChangeDetectorRef) {}
 
@@ -62,6 +65,7 @@ export class ImageModal implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['image']) {
+      this.imageTouchStart = null;
       this.isImageLoaded = false;
       this.placeholderAspectRatio = null;
       this.loadedAspectRatio = null;
@@ -77,6 +81,9 @@ export class ImageModal implements OnChanges, OnDestroy {
       this.isClosing = false;
       this.isOpening = changes['image'].previousValue === null;
       this.navigationError = false;
+      if (this.isOpening) {
+        this.showNavigationControls();
+      }
       this.lockPageScroll();
       if (typeof window !== 'undefined' && !this.pushedState) {
         this.scrollPosition = window.scrollY;
@@ -104,6 +111,57 @@ export class ImageModal implements OnChanges, OnDestroy {
     if (imageElement.naturalWidth && imageElement.naturalHeight) {
       this.placeholderAspectRatio = imageElement.naturalWidth / imageElement.naturalHeight;
     }
+  }
+
+  onImageTouchStart(event: TouchEvent): void {
+    this.imageTouchStart = null;
+    if (!this.image || this.images.length < 2 || event.touches.length !== 1 || !this.isFullyZoomedOut()) {
+      return;
+    }
+
+    const touch = event.touches[0];
+    this.imageTouchStart = {
+      identifier: touch.identifier,
+      x: touch.clientX,
+      y: touch.clientY,
+    };
+  }
+
+  onImageTouchMove(event: TouchEvent): void {
+    if (
+      this.imageTouchStart &&
+      (event.touches.length !== 1 || !this.isFullyZoomedOut())
+    ) {
+      this.imageTouchStart = null;
+    }
+  }
+
+  onImageTouchEnd(event: TouchEvent): void {
+    const start = this.imageTouchStart;
+    this.imageTouchStart = null;
+    if (!start || event.touches.length !== 0 || !this.isFullyZoomedOut()) {
+      return;
+    }
+
+    const touch = Array.from(event.changedTouches).find(
+      changedTouch => changedTouch.identifier === start.identifier
+    );
+    if (!touch) {
+      return;
+    }
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 50 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) {
+      return;
+    }
+
+    this.showNavigationControls();
+    void this.navigateImage(deltaX < 0 ? 1 : -1);
+  }
+
+  onImageTouchCancel(): void {
+    this.imageTouchStart = null;
   }
 
   onFrameAnimationEnd(event: AnimationEvent): void {
@@ -171,6 +229,19 @@ export class ImageModal implements OnChanges, OnDestroy {
     }
   }
 
+  showNavigationControls(): void {
+    this.isNavigationControlsActive = true;
+    if (this.controlsActivityTimer) {
+      clearTimeout(this.controlsActivityTimer);
+    }
+
+    this.controlsActivityTimer = setTimeout(() => {
+      this.isNavigationControlsActive = false;
+      this.controlsActivityTimer = null;
+      this.changeDetector.markForCheck();
+    }, 3000);
+  }
+
   @HostListener('window:popstate')
   onPopState(): void {
     if (this.pushedState) {
@@ -189,6 +260,7 @@ export class ImageModal implements OnChanges, OnDestroy {
 
   close(): void {
     if (this.isClosing) return;
+    this.clearNavigationControlsTimer();
     this.navigationRequest++;
     this.isNavigating = false;
     this.isOpening = false;
@@ -203,6 +275,7 @@ export class ImageModal implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearNavigationControlsTimer();
     this.navigationRequest++;
     if (this.pushedState && typeof window !== 'undefined') {
       window.history.back();
@@ -229,6 +302,22 @@ export class ImageModal implements OnChanges, OnDestroy {
       clearInterval(this.lockInterval);
       this.lockInterval = null;
     }
+  }
+
+  private clearNavigationControlsTimer(): void {
+    if (this.controlsActivityTimer) {
+      clearTimeout(this.controlsActivityTimer);
+      this.controlsActivityTimer = null;
+    }
+    this.isNavigationControlsActive = false;
+  }
+
+  private isFullyZoomedOut(): boolean {
+    if (typeof window === 'undefined' || !window.visualViewport) {
+      return true;
+    }
+
+    return Math.abs(window.visualViewport.scale - 1) <= 0.01;
   }
 
   private cleanUpAndClose(): void {

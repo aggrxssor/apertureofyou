@@ -1,10 +1,18 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 
 import { ImageModal } from './image-modal';
 
 function imageDataUrl(width: number, height: number): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function touch(identifier: number, clientX: number, clientY: number): Touch {
+  return { identifier, clientX, clientY } as Touch;
+}
+
+function touchEvent(touches: Touch[], changedTouches: Touch[] = touches): TouchEvent {
+  return { touches, changedTouches } as unknown as TouchEvent;
 }
 
 describe('ImageModal', () => {
@@ -245,5 +253,93 @@ describe('ImageModal', () => {
     component.isNavigating = true;
     fixture.detectChanges();
     expect(nextButton.disabled).toBeTrue();
+  });
+
+  it('should keep navigation controls active for three seconds after opening or interaction', fakeAsync(() => {
+    fixture.componentRef.setInput('image', {
+      id: 'first',
+      title: '',
+      alt: 'First image',
+      thumbnailUrl: 'first-thumbnail.jpg',
+      midSizedUrl: 'first-full.jpg',
+      orientation: 'landscape',
+    });
+    fixture.detectChanges();
+
+    expect(component.isNavigationControlsActive).toBeTrue();
+    tick(2500);
+    component.showNavigationControls();
+    tick(2500);
+    expect(component.isNavigationControlsActive).toBeTrue();
+    tick(500);
+    expect(component.isNavigationControlsActive).toBeFalse();
+  }));
+
+  it('should navigate in the direction of a horizontal image swipe', () => {
+    const images = [
+      {
+        id: 'first',
+        title: '',
+        alt: 'First image',
+        thumbnailUrl: 'first-thumbnail.jpg',
+        midSizedUrl: 'first-full.jpg',
+        orientation: 'landscape' as const,
+      },
+      {
+        id: 'second',
+        title: '',
+        alt: 'Second image',
+        thumbnailUrl: 'second-thumbnail.jpg',
+        midSizedUrl: 'second-full.jpg',
+        orientation: 'landscape' as const,
+      },
+    ];
+    fixture.componentRef.setInput('images', images);
+    fixture.componentRef.setInput('image', images[0]);
+    fixture.detectChanges();
+    spyOn(component, 'navigateImage').and.resolveTo();
+
+    const start = touch(1, 200, 100);
+    component.onImageTouchStart(touchEvent([start]));
+    component.onImageTouchEnd(touchEvent([], [touch(1, 120, 110)]));
+
+    expect(component.navigateImage).toHaveBeenCalledOnceWith(1);
+  });
+
+  it('should not navigate for pinch gestures or while browser zoom is active', () => {
+    const images = [
+      {
+        id: 'first',
+        title: '',
+        alt: 'First image',
+        thumbnailUrl: 'first-thumbnail.jpg',
+        midSizedUrl: 'first-full.jpg',
+        orientation: 'landscape' as const,
+      },
+      {
+        id: 'second',
+        title: '',
+        alt: 'Second image',
+        thumbnailUrl: 'second-thumbnail.jpg',
+        midSizedUrl: 'second-full.jpg',
+        orientation: 'landscape' as const,
+      },
+    ];
+    fixture.componentRef.setInput('images', images);
+    fixture.componentRef.setInput('image', images[0]);
+    fixture.detectChanges();
+    spyOn(component, 'navigateImage').and.resolveTo();
+
+    const firstTouch = touch(1, 200, 100);
+    const secondTouch = touch(2, 210, 100);
+    component.onImageTouchStart(touchEvent([firstTouch]));
+    component.onImageTouchStart(touchEvent([firstTouch, secondTouch]));
+    component.onImageTouchEnd(touchEvent([], [touch(1, 100, 100)]));
+    expect(component.navigateImage).not.toHaveBeenCalled();
+
+    spyOnProperty(window, 'visualViewport', 'get').and.returnValue({ scale: 2 } as VisualViewport);
+    component.onImageTouchStart(touchEvent([firstTouch]));
+    component.onImageTouchEnd(touchEvent([], [touch(1, 100, 100)]));
+    expect(component.navigateImage).not.toHaveBeenCalled();
   });
 });
